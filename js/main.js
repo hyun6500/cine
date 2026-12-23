@@ -1,4 +1,4 @@
-FILEV.main = "3.00";
+FILEV.main = "3.01";
 /* =====================================================================
    main.js - 시작
    기기에 담아 둔 것으로 먼저 그리고, 그사이 시트를 새로 읽어 달라진 것만 고친다
@@ -26,6 +26,7 @@ const TABS = [["home", "#/", "home", "홈"], ["lib", "#/lib", "lib", "보관함"
     const diff = await p;
     if (!shown){ build(); show(); } else if (diff) repaint();
     if (S.raw) pushMeta();
+    setTimeout(() => db.prune("tmdb:", 14 * 864e5), 8000);
   } catch (e){
     console.error("[cine] boot", e);
     if (!shown){ $("#boot p").textContent = "기록을 불러오지 못했습니다. " + e.message; const b = $("#boot button"); b.hidden = false; b.onclick = () => location.reload(); }

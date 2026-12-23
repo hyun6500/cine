@@ -1,4 +1,4 @@
-FILEV.store = "3.00";
+FILEV.store = "3.01";
 /* =====================================================================
    store.js - 저장고
    시트에서 온 표(S.raw)가 원본이고, 화면이 쓰는 값은 모두 build() 가 다시 만든다.
@@ -25,6 +25,8 @@ const db = (() => {
     set: (k, v) => run("readwrite", s => s.put(v, k)),
     del: k => run("readwrite", s => s.delete(k)),
     clear: () => run("readwrite", s => s.clear()),
+    /* TMDB 에 물어본 답은 오래되면 버린다 */
+    prune: (prefix, ms) => open().then(d => { const s = d.transaction("kv", "readwrite").objectStore("kv"), q = s.openCursor(IDBKeyRange.bound(prefix, prefix + "\uffff")); q.onsuccess = () => { const c = q.result; if (!c) return; if (!c.value || Date.now() - c.value.at > ms) c.delete(); c.continue(); }; }).catch(() => {}),
   };
 })();
 /* 작은 설정은 localStorage. 막혀 있어도 앱은 돈다 */
@@ -193,10 +195,12 @@ function goodOf(rows){
 }
 
 /* ---------- 읽어 오기 ---------- */
+/* 같은 작품이면 나중에 받은 것을 남긴다 */
+function putMeta(m){ const c = S.meta.get(m.key); if (!c || String(m.at || "") >= String(c.at || "")) S.meta.set(m.key, m); }
 function applyMeta(t){
   if (!t) return;
   const cols = t.cols || t.header.map(n => (META_COLS.find(c => c[1] === n) || [])[0]);
-  t.rows.forEach(r => { const m = {}; cols.forEach((c, i) => { if (c) m[c] = r[i]; }); if (m.key) S.meta.set(m.key, m); });
+  t.rows.forEach(r => { const m = {}; cols.forEach((c, i) => { if (c) m[c] = r[i]; }); if (m.key) putMeta(m); });
 }
 function applyWish(t){
   if (!t) return;
@@ -239,12 +243,12 @@ async function loadSeed(){
   if (kept && kept.v === VERSION) applyMeta(kept);
   else try { const r = await fetch(`data/works.json?v=${VERSION}`); if (r.ok){ applyMeta(await r.json()); keepMeta(); } } catch (e){}
   const own = await db.get("ownMeta");
-  if (own) Object.values(own).forEach(m => { if (!S.meta.has(m.key)) S.meta.set(m.key, m); });
+  if (own) Object.values(own).forEach(putMeta);
 }
 
 let _kept = 0;
-function keepMeta(){
-  if (S.meta.size === _kept) return;
+function keepMeta(force){
+  if (!force && S.meta.size === _kept) return;
   _kept = S.meta.size;
   const cols = META_COLS.map(c => c[0]);
   db.set("meta", { v: VERSION, cols, rows: [...S.meta.values()].map(m => cols.map(c => m[c] ?? "")) });

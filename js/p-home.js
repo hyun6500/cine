@@ -1,4 +1,4 @@
-FILEV.home = "3.00";
+FILEV.home = "3.01";
 /* =====================================================================
    p-home.js - 홈
    다음에 볼 표, 별점을 기다리는 작품, 이번 달, 이맘때 본 것, 해마다
@@ -11,6 +11,7 @@ route("home", { tab: "home", title: "", render(el, p){
   const past = onThisDay(t);
   const top = seenWorks().filter(w => w.rate >= 4).sort((a, b) => b.rate - a.rate || (a.last < b.last ? 1 : -1)).slice(0, 14);
   const re = showUniq(seenWorks()).filter(w => w.seen > 1).sort((a, b) => b.seen - a.seen || (a.last < b.last ? 1 : -1)).slice(0, 12);
+  const best = seenWorks().filter(w => w.nflx === "최고예요").sort(byDesc(w => w.last));
   const ryear = +t.slice(5, 7) === 1 ? y - 1 : y;
 
   put(el, h`${head({ title: h`주현 시네마테크` })}
@@ -33,6 +34,7 @@ route("home", { tab: "home", title: "", render(el, p){
       ${sec("해마다", reel())}
       <div data-soon></div>
       ${top.length ? sec("별점이 높은 작품", h`<div class="strip">${top.map(w => tile(w))}</div>`, h`<a class="more" href="#/lib?rate=4&sort=rate">모두 보기</a>`) : ""}
+      ${best.length > 3 ? sec("넷플릭스에 '최고예요'를 남긴 작품", h`<div class="strip">${best.slice(0, 14).map(w => tile(w))}</div>`, h`<a class="more" href="#/lib?nflx=${encodeURIComponent("최고예요")}">모두 보기</a>`) : ""}
       ${re.length ? sec("여러 번 본 작품", h`<div class="strip">${re.map(w => tile(w))}</div>`, h`<a class="more" href="#/lib?re=1&sort=count">모두 보기</a>`) : ""}
     </div>`);
 

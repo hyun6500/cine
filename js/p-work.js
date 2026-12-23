@@ -1,4 +1,4 @@
-FILEV.work = "3.00";
+FILEV.work = "3.01";
 /* =====================================================================
    p-work.js - 작품 한 편
    본 작품이면 내 표들이, 안 본 작품이면 '봤어요'와 '볼 작품에 담기'가 먼저 나온다.
@@ -85,6 +85,7 @@ async function moreAbout(w, el){
     const d = await tmdb(`/${w.type}/${w.id}`, { append_to_response: "watch/providers,recommendations,videos" }, 48);
     if (!d || !box.isConnected) return;
     if (d.overview) put(story, h`<p class="ov">${d.overview}</p>`);
+    freshen(w, d);
     const kr = ((d["watch/providers"] || {}).results || {}).KR || {}, on = providers(kr.flatrate), buy = providers([...(kr.rent || []), ...(kr.buy || [])]).filter(x => !on.includes(x));
     const vid = ((d.videos || {}).results || []).filter(v => v.site === "YouTube").sort((a, b) => /Trailer/.test(b.type) - /Trailer/.test(a.type))[0];
     const rec = ((d.recommendations || {}).results || []).map(x => fromSearch(x, x.media_type || w.type)).filter(x => x.poster).slice(0, 14);
@@ -101,6 +102,16 @@ async function moreAbout(w, el){
       if (cb && l.length > 1){ const seen = l.filter(x => (S.works.get(x.key) || {}).seen).length; put(cb, sec(c.name, h`<div class="strip">${l.map(x => { const m = S.works.get(x.key), ok = m && m.seen; return tile(ok ? m : x, { cls: "m " + (ok ? "" : "dimmed"), cap: h`<span class="tc one">${x.title}</span><span class="tc sub">${ok ? "봤음" : x.year || "예정"}</span>` }); })}</div>`, h`<span class="more">${l.length}편 중 ${seen}편 봄</span>`)); }
     }
   } catch (e){}
+}
+/* 포스터가 바뀌었거나, 적을 때는 없던 러닝타임이나 출연이 생겼으면 작품 정보를 새로 받아 둔다. 작품마다 한 번만 */
+const _fresh = new Set();
+async function freshen(w, d){
+  const m = S.meta.get(w.key);
+  if (!m || _fresh.has(w.key)) return;
+  const late = !m.season && d.poster_path && d.poster_path !== m.poster, more = (!m.runtime && d.runtime) || (!m.cast && w.type === "movie");
+  if (!late && !more) return;
+  _fresh.add(w.key);
+  try { const n = await fetchMeta(w.type, w.id, m.season); if (!n || !n.title) return; await learn(n); build(); keepMeta(true); if (!R.sheets.length) changed(); pushMeta(); } catch (e){}
 }
 const PROV = { "Netflix": "넷플릭스", "Netflix Standard with Ads": "넷플릭스", "Disney Plus": "디즈니+", "wavve": "웨이브", "Watcha": "왓챠", "TVING": "티빙", "Amazon Prime Video": "아마존프라임", "Apple TV": "애플TV", "Apple TV+": "애플TV+", "Apple TV Plus": "애플TV+", "Coupang Play": "쿠팡플레이", "Google Play Movies": "구글플레이" };
 const providers = l => uniq((l || []).map(x => PROV[x.provider_name] || x.provider_name));
