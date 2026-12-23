@@ -1,4 +1,4 @@
-FILEV.router = "3.01";
+FILEV.router = "3.02";
 /* =====================================================================
    router.js - 화면 옮기기
    화면마다 주소가 있다(#/w/movie-496243). 새로고침, 뒤로가기, 링크 보내기가 그대로 된다.
@@ -151,7 +151,10 @@ async function sheet(o){
     },
     close(v){ const i = R.sheets.indexOf(s); if (i < 0) return Promise.resolve(); s.result = v; return back(R.sheets.length - i); },
   };
-  el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-close]")) s.close(); });
+  /* 바깥을 눌러 닫는 것은 누르기 시작한 곳도 바깥일 때만. 창을 연 손가락이 떨어지며 생긴 click 에 닫히지 않게 한다 */
+  let out = false;
+  el.addEventListener("pointerdown", e => { out = e.target === el; });
+  el.addEventListener("click", e => { if ((e.target === el && out) || e.target.closest("[data-close]")) s.close(); out = false; });
   document.body.appendChild(el);
   document.body.classList.add("locked");
   R.sheets.push(s);

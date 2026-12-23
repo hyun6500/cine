@@ -1,4 +1,4 @@
-FILEV.meta = "3.01";
+FILEV.meta = "3.02";
 /* =====================================================================
    meta.js - 작품 정보
    TMDB 응답을 '작품정보' 시트 한 줄(꾸러미)로 바꾼다.
@@ -67,7 +67,8 @@ function pickDirs(d, type){
 function krRelease(d){
   const kr = ((d.release_dates || {}).results || []).find(x => x.iso_3166_1 === "KR");
   const l = (kr ? kr.release_dates : []).slice().sort(byAsc(x => x.release_date));
-  const th = l.find(x => x.type === 2 || x.type === 3) || l[0];
+  /* 극장 개봉과 온라인 공개 가운데 먼저인 날. 영화제 상영(1)은 개봉으로 치지 않는다 */
+  const th = l.find(x => [2, 3, 4].includes(x.type)) || l[0];
   const cert = (l.find(x => x.certification) || {}).certification || "";
   return { date: th ? th.release_date.slice(0, 10) : "", cert };
 }

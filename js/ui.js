@@ -1,4 +1,4 @@
-FILEV.ui = "3.01";
+FILEV.ui = "3.02";
 /* =====================================================================
    ui.js - 여러 화면이 함께 쓰는 부품
    아이콘, 포스터, 종이 표, 별점, 알림, 확인 창, 비밀번호 창
@@ -86,22 +86,25 @@ const star5 = () => Array.from({ length: 5 }, (_, i) => `<path transform="transl
 let _sid = 0;
 const stars = (v, cls) => { const id = "s" + ++_sid; return raw(`<svg class="stars ${cls || ""}" viewBox="0 0 120 24" role="img" aria-label="${v == null ? "별점 없음" : "별점 " + rateText(v)}"><defs><clipPath id="${id}"><rect width="${(v || 0) * 24}" height="24"/></clipPath></defs><g class="off">${star5()}</g><g class="on" clip-path="url(#${id})">${star5()}</g></svg>`); };
 
-/* 손가락으로 훑어 매기는 별점. 반 칸까지 잡힌다. 같은 값을 다시 누르면 지운다 */
+/* 손가락으로 훑어 매기는 별점. 반 칸까지 잡힌다. 같은 값을 다시 누르면 지운다.
+   화면을 넘기다 스친 것은 매기지 않는다: css 의 touch-action 이 넘기기를 브라우저에 맡기고, 그때 pointercancel 이 온다 */
 function starInput(box, v, onPick, o = {}){
   let now = v == null ? null : +v;
   box.classList.add("starin");
-  put(box, h`${stars(now, o.cls)}<output>${now == null ? (o.none ?? "") : rateText(now)}</output>`);
+  put(box, h`${stars(now, o.cls)}<output class="${now == null ? "none" : ""}">${now == null ? (o.none ?? "") : rateText(now)}</output>`);
   const svg = $("svg", box), rect = $("clipPath rect", box), out = $("output", box);
   svg.setAttribute("role", "slider"); svg.setAttribute("tabindex", "0"); svg.setAttribute("aria-valuemin", "0"); svg.setAttribute("aria-valuemax", "5"); svg.setAttribute("aria-label", o.label || "별점");
-  const show = x => { rect.setAttribute("width", (x || 0) * 24); out.textContent = x == null ? (o.none ?? "") : rateText(x); svg.setAttribute("aria-valuenow", x || 0); svg.setAttribute("aria-valuetext", x == null ? "별점 없음" : rateText(x) + "점"); };
+  const show = x => { rect.setAttribute("width", (x || 0) * 24); out.className = x == null ? "none" : ""; out.textContent = x == null ? (o.none ?? "") : rateText(x); svg.setAttribute("aria-valuenow", x || 0); svg.setAttribute("aria-valuetext", x == null ? "별점 없음" : rateText(x) + "점"); };
   const at = e => { const b = svg.getBoundingClientRect(); return clamp(Math.ceil((e.clientX - b.left) / b.width * 10) / 2, .5, 5); };
   let down = null;
   const commit = async x => { const was = now; now = x; show(now); if (onPick && await onPick(now) === false){ now = was; show(now); } };
   svg.onpointerdown = e => { e.preventDefault(); down = { x: e.clientX, v: at(e) }; svg.setPointerCapture(e.pointerId); show(down.v); };
   svg.onpointermove = e => { if (down){ down.v = at(e); if (Math.abs(e.clientX - down.x) > 6) down.moved = true; show(down.v); } };
-  svg.onpointerup = () => { if (!down) return; const d = down; down = null; commit(!d.moved && d.v === now ? null : d.v); };
+  /* 톡 누른 것은 click 이 온 뒤에 처리한다. pointerup 에서 바로 비밀번호 창을 열면, 뒤따라온 click 이 그 창 위에 떨어져 창이 닫힌다 */
+  let tap = null;
+  svg.onpointerup = () => { if (!down) return; const d = down; down = null; if (d.moved) commit(d.v); else tap = d.v; };
   svg.onpointercancel = () => { down = null; show(now); };
-  svg.onclick = e => { e.stopPropagation(); e.preventDefault(); };
+  svg.onclick = e => { e.stopPropagation(); e.preventDefault(); if (tap == null) return; const v = tap; tap = null; commit(v === now ? null : v); };
   svg.onkeydown = e => { const d = { ArrowRight: .5, ArrowUp: .5, ArrowLeft: -.5, ArrowDown: -.5 }[e.key]; if (d){ e.preventDefault(); commit(clamp((now || 0) + d, 0, 5) || null); } };
   show(now);
   return { get: () => now, set: x => { now = x; show(x); } };

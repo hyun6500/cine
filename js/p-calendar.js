@@ -1,4 +1,4 @@
-FILEV.calendar = "3.01";
+FILEV.calendar = "3.02";
 /* =====================================================================
    p-calendar.js - 달력
    하루 한 칸. 두 편이면 위아래, 세 편이면 위 하나 아래 둘, 네 편이면 넷으로 나눈다.
@@ -63,7 +63,7 @@ function timeline(el, p, list){
     let out = "", c = 0;
     while (i < l.length && (c < 60 || l[i].date.slice(0, 7) === last)){
       const r = l[i++], k = r.date.slice(0, 7); c++;
-      if (k !== last){ last = k; out += h`<h3 class="tlm">${ymName(k)} <i>${l.filter(x => x.date.startsWith(k)).length}편</i></h3>`; }
+      if (k !== last){ last = k; out += h`<h3 class="tlm">${ymName(k)} <i>${l.filter(x => x.w && !S.plans.includes(x) && x.date.startsWith(k)).length}편</i></h3>`; }
       out += tlRow(r);
     }
     box.insertAdjacentHTML("beforeend", out);
